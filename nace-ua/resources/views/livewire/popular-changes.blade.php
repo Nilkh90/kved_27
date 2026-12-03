@@ -11,17 +11,17 @@
 
     @if (count($items) === 0)
         <div class="rounded-2xl border py-12 text-center" style="border-color:#E2E8F2">
-            <p class="text-sm" style="color:#94A3B8">Поки що немає статистики змін.</p>
+            <p class="text-sm" style="color:#64748B">Поки що немає статистики змін.</p>
         </div>
     @else
         <div class="rounded-2xl border overflow-hidden shadow-sm" style="border-color:#E2E8F2">
             <table class="w-full text-sm">
                 <thead>
                     <tr style="background:#F8F9FC; border-bottom:1px solid #E2E8F2">
-                        <th class="text-left px-5 py-3 text-xs font-bold uppercase tracking-wider" style="color:#94A3B8">Старий код</th>
-                        <th class="text-left px-5 py-3 text-xs font-bold uppercase tracking-wider" style="color:#94A3B8">Новий код</th>
-                        <th class="text-left px-5 py-3 text-xs font-bold uppercase tracking-wider" style="color:#94A3B8">Статус</th>
-                        <th class="text-right px-5 py-3 text-xs font-bold uppercase tracking-wider" style="color:#94A3B8">Перегляди</th>
+                        <th class="text-left px-5 py-3 text-xs font-bold uppercase tracking-wider" style="color:#64748B">Старий код</th>
+                        <th class="text-left px-5 py-3 text-xs font-bold uppercase tracking-wider" style="color:#64748B">Новий код</th>
+                        <th class="text-left px-5 py-3 text-xs font-bold uppercase tracking-wider" style="color:#64748B">Статус</th>
+                        <th class="text-right px-5 py-3 text-xs font-bold uppercase tracking-wider" style="color:#64748B">Перегляди</th>
                     </tr>
                 </thead>
                 <tbody class="bg-white">

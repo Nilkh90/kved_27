@@ -26,7 +26,7 @@
                             class="w-full flex items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-blue-50 {{ in_array($node['id'], $expanded, true) ? 'bg-blue-50' : 'bg-white' }}">
                         {{-- Expand Icon --}}
                         <span class="w-5 h-5 mt-0.5 flex-shrink-0 flex items-center justify-center rounded transition-transform"
-                              style="color:#94A3B8; transform: rotate({{ in_array($node['id'], $expanded, true) ? '90' : '0' }}deg)">
+                              style="color:#64748B; transform: rotate({{ in_array($node['id'], $expanded, true) ? '90' : '0' }}deg)">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                             </svg>
@@ -69,7 +69,7 @@
         </div>
     @else
         <div class="rounded-2xl border py-12 text-center" style="border-color:#E2E8F2">
-            <p class="text-sm" style="color:#94A3B8">Дерево класифікатора порожнє. Завантажте дані через адмін-панель.</p>
+            <p class="text-sm" style="color:#64748B">Дерево класифікатора порожнє. Завантажте дані через адмін-панель.</p>
         </div>
     @endif
 </div>

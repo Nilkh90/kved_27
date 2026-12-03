@@ -8,7 +8,7 @@
                 Перевірте свої коди зараз — це займе менше хвилини, а результат буде одразу.
             </p>
             <div class="flex flex-col sm:flex-row gap-4 justify-center">
-                <a href="{{ route('catalog') }}"
+                <a href="{{ route('catalog.index', ['standard' => 'kved']) }}"
                    class="inline-flex items-center justify-center px-8 py-3.5 rounded-xl text-sm font-bold text-slate-900 shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98]"
                    style="background-color:#4ADE80">
                     Перейти до каталогу

@@ -2,16 +2,32 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Contracts\View\View;
-use Illuminate\Http\Request;
 use App\Models\Kved2010;
 use App\Models\Nace2027;
+use App\Services\MappingService;
+use App\Support\CatalogUrl;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 
 class CatalogController extends Controller
 {
     private function getModel(string $standard): string
     {
         return $standard === 'nace' ? Nace2027::class : Kved2010::class;
+    }
+
+    /**
+     * 301 на канонічну адресу, якщо запит прийшов на іншу форму URL
+     * (крапки замість дефісів, верхній регістр секції тощо).
+     */
+    private function canonicalRedirect(string $standard, string $code): ?RedirectResponse
+    {
+        $canonical = CatalogUrl::for($standard, $code);
+        if ($canonical && rtrim(request()->url(), '/') !== rtrim($canonical, '/')) {
+            return redirect()->to($canonical, 301);
+        }
+
+        return null;
     }
 
     public function index(string $standard): View
@@ -22,32 +38,27 @@ class CatalogController extends Controller
         return view('pages.catalog', [
             'standard' => $standard,
             'sections' => $sections,
+            'canonical' => route('catalog.index', ['standard' => $standard]),
         ]);
     }
 
-    public function indexDefault(): View
+    public function indexDefault(): RedirectResponse
     {
-        return $this->index('kved');
+        return redirect()->route('catalog.index', ['standard' => 'kved'], 301);
     }
 
-    public function section(string $standard, string $code): View
+    public function section(string $standard, string $code): View|RedirectResponse
     {
+        if ($r = $this->canonicalRedirect($standard, $code)) {
+            return $r;
+        }
         $model = $this->getModel($standard);
-        $code = strtoupper($code);
-        $section = $model::where('level', 'SECTION')->where('code', $code)->firstOrFail();
-        $divisions = $section->children()->orderBy('code')->get();
+        $section = $model::where('level', 'SECTION')->where('code', strtoupper($code))->firstOrFail();
 
-        return view('pages.catalog.item', [
-            'standard' => $standard,
-            'item' => $section,
-            'children' => $divisions,
-            'level' => 'section',
-            'childLevel' => 'division',
-            'breadcrumbs' => $this->getBreadcrumbs($section, $standard)
-        ]);
+        return $this->listView($standard, $section, 'section', 'division');
     }
 
-    public function division(string $standard, string $division_code): View
+    public function division(string $standard, string $division_code): View|RedirectResponse
     {
         $model = $this->getModel($standard);
         $division = $model::where('level', 'DIVISION')
@@ -55,119 +66,90 @@ class CatalogController extends Controller
             ->with('parent')
             ->firstOrFail();
 
-        $groups = $division->children()->orderBy('code')->get();
-
-        return view('pages.catalog.item', [
-            'standard' => $standard,
-            'item' => $division,
-            'children' => $groups,
-            'level' => 'division',
-            'childLevel' => 'group',
-            'breadcrumbs' => $this->getBreadcrumbs($division, $standard)
-        ]);
+        return $this->listView($standard, $division, 'division', 'group');
     }
 
-    public function group(string $standard, string $division_code, string $group_code): View
+    public function group(string $standard, string $division_code, string $group_code): View|RedirectResponse
     {
         $model = $this->getModel($standard);
-        $group_code_normalized = str_replace('-', '.', $group_code);
-        
-        $group = $model::where('level', 'GROUP')
-            ->where('code', $group_code_normalized)
-            ->with('parent')
-            ->firstOrFail();
+        $code = str_replace('-', '.', $group_code);
 
-        // Hierarchy validation
+        $group = $model::where('level', 'GROUP')->where('code', $code)->with('parent')->firstOrFail();
+
         if ($group->parent->code !== $division_code) {
             abort(404);
         }
+        if ($r = $this->canonicalRedirect($standard, $code)) {
+            return $r;
+        }
 
-        $classes = $group->children()->orderBy('code')->get();
+        return $this->listView($standard, $group, 'group', 'class');
+    }
+
+    public function class(string $standard, string $division_code, string $group_code, string $class_code): View|RedirectResponse
+    {
+        $model = $this->getModel($standard);
+        $groupCode = str_replace('-', '.', $group_code);
+        $code = str_replace('-', '.', $class_code);
+
+        $class = $model::where('level', 'CLASS')->where('code', $code)->with('parent.parent')->firstOrFail();
+
+        if ($class->parent->code !== $groupCode || $class->parent->parent->code !== $division_code) {
+            abort(404);
+        }
+        if ($r = $this->canonicalRedirect($standard, $code)) {
+            return $r;
+        }
+
+        return $this->classView($standard, $class);
+    }
+
+    /**
+     * Короткі адреси (/catalog/kved/47.11, /catalog/kved/G) → 301 на канонічну.
+     */
+    public function showByCode(string $standard, string $code): RedirectResponse
+    {
+        $model = $this->getModel($standard);
+        $item = $model::where('code', strtoupper(str_replace('-', '.', $code)))->first();
+
+        if (! $item) {
+            // Код може існувати в іншому стандарті
+            $other = $standard === 'nace' ? 'kved' : 'nace';
+            $item = $this->getModel($other)::where('code', strtoupper(str_replace('-', '.', $code)))->firstOrFail();
+            $standard = $other;
+        }
+
+        return redirect()->to(CatalogUrl::for($standard, $item->code), 301);
+    }
+
+    private function listView(string $standard, $item, string $level, string $childLevel): View
+    {
+        $children = $item->children()->orderBy('code')->get();
 
         return view('pages.catalog.item', [
             'standard' => $standard,
-            'item' => $group,
-            'children' => $classes,
-            'level' => 'group',
-            'childLevel' => 'class',
-            'breadcrumbs' => $this->getBreadcrumbs($group, $standard)
+            'item' => $item,
+            'children' => $children,
+            'level' => $level,
+            'childLevel' => $childLevel,
+            'breadcrumbs' => $this->getBreadcrumbs($item, $standard),
+            'canonical' => CatalogUrl::for($standard, $item->code),
         ]);
     }
 
-    public function class(string $standard, string $division_code, string $group_code, string $class_code): View
+    private function classView(string $standard, $class): View
     {
-        $model = $this->getModel($standard);
-        $group_code_normalized = str_replace('-', '.', $group_code);
-        $class_code_normalized = str_replace('-', '.', $class_code);
-
-        $class = $model::where('level', 'CLASS')
-            ->where('code', $class_code_normalized)
-            ->with('parent.parent')
-            ->firstOrFail();
-
-        // Hierarchy validation
-        if ($class->parent->code !== $group_code_normalized || $class->parent->parent->code !== $division_code) {
-            abort(404);
-        }
+        $service = app(MappingService::class);
+        $mappings = $standard === 'nace' ? $service->kvedFor($class) : $service->naceFor($class);
 
         return view('pages.code-detail', [
             'standard' => $standard,
             'code' => $class,
-            'breadcrumbs' => $this->getBreadcrumbs($class, $standard)
+            'mappings' => $mappings,
+            'isAutomatic' => MappingService::isAutomatic($mappings),
+            'breadcrumbs' => $this->getBreadcrumbs($class, $standard),
+            'canonical' => CatalogUrl::for($standard, $class->code),
         ]);
-    }
-
-    /**
-     * Универсальный поиск по коду (с редиректом на правильный URL)
-     */
-    public function showByCode(string $standard, string $code): View
-    {
-        $model = $this->getModel($standard);
-        $codeRaw = strtoupper(str_replace('-', '.', $code));
-        
-        $item = $model::where('code', $codeRaw)->firstOrFail();
-        
-        $lvl = strtolower($item->level);
-        
-        if ($lvl === 'section') {
-            $divisions = $item->children()->orderBy('code')->get();
-            return view('pages.catalog.item', [
-                'standard' => $standard,
-                'item' => $item,
-                'children' => $divisions,
-                'level' => 'section',
-                'childLevel' => 'division',
-                'breadcrumbs' => $this->getBreadcrumbs($item, $standard)
-            ]);
-        } elseif ($lvl === 'division') {
-            $groups = $item->children()->orderBy('code')->get();
-            return view('pages.catalog.item', [
-                'standard' => $standard,
-                'item' => $item,
-                'children' => $groups,
-                'level' => 'division',
-                'childLevel' => 'group',
-                'breadcrumbs' => $this->getBreadcrumbs($item, $standard)
-            ]);
-        } elseif ($lvl === 'group') {
-            $classes = $item->children()->orderBy('code')->get();
-            return view('pages.catalog.item', [
-                'standard' => $standard,
-                'item' => $item,
-                'children' => $classes,
-                'level' => 'group',
-                'childLevel' => 'class',
-                'breadcrumbs' => $this->getBreadcrumbs($item, $standard)
-            ]);
-        } elseif ($lvl === 'class') {
-            return view('pages.code-detail', [
-                'standard' => $standard,
-                'code' => $item,
-                'breadcrumbs' => $this->getBreadcrumbs($item, $standard)
-            ]);
-        }
-
-        abort(404);
     }
 
     private function getBreadcrumbs($item, string $standard): array
@@ -175,34 +157,18 @@ class CatalogController extends Controller
         $breadcrumbs = [];
         $current = $item;
         while ($current) {
-            $params = ['standard' => $standard];
-            $lvl = strtolower($current->level);
-            
-            if ($lvl === 'section') {
-                $params['code'] = strtolower($current->code);
-            } elseif ($lvl === 'division') {
-                $params['division_code'] = $current->code;
-            } elseif ($lvl === 'group') {
-                $params['division_code'] = $current->parent->code;
-                $params['group_code'] = $current->slug;
-            } elseif ($lvl === 'class') {
-                $params['division_code'] = $current->parent->parent->code;
-                $params['group_code'] = $current->parent->slug;
-                $params['class_code'] = $current->slug;
-            }
-
             array_unshift($breadcrumbs, [
                 'title' => $current->code . ($current->level === 'SECTION' ? ' — ' . $current->title : ''),
-                'route' => route('catalog.' . ($lvl === 'section' ? 'section' : $lvl), $params),
-                'active' => $current->id === $item->id
+                'route' => CatalogUrl::for($standard, $current->code),
+                'active' => $current->id === $item->id,
             ]);
             $current = $current->parent;
         }
 
         array_unshift($breadcrumbs, [
-            'title' => 'Каталог',
+            'title' => $standard === 'nace' ? 'NACE 2.1-UA' : 'КВЕД-2010',
             'route' => route('catalog.index', ['standard' => $standard]),
-            'active' => false
+            'active' => false,
         ]);
 
         return $breadcrumbs;

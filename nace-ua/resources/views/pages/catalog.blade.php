@@ -2,9 +2,13 @@
 
 @php
     $isNace = $standard === 'nace';
-    $displayName = $isNace ? 'NACE 2.1-UA (2027)' : 'КВЕД-2010';
-    $title = 'Каталог класифікатора ' . $displayName . ' | kved.biz.ua';
-    $description = 'Повний каталог классифікатора ' . $displayName . '. Порівняння стандартів, пошук та ієрархія.';
+    $displayName = $isNace ? 'NACE 2.1-UA' : 'КВЕД-2010';
+    $title = $isNace
+        ? 'Класифікатор NACE 2.1-UA: усі коди з 2027 року за секціями'
+        : 'Класифікатор КВЕД-2010 (ДК 009:2010): усі коди за секціями';
+    $description = $isNace
+        ? 'Повний перелік кодів NACE 2.1-UA (наказ Держстату № 191 зі змінами): 22 секції, розділи, групи і класи з відповідниками КВЕД-2010. Діє з 01.01.2027.'
+        : 'Повний перелік кодів КВЕД-2010: секції, розділи, групи і класи з описами та відповідними кодами нової класифікації NACE 2.1-UA.';
 @endphp
 
 @section('content')
@@ -12,7 +16,7 @@
     {{-- Page Header --}}
     <div class="mb-12">
         <div class="flex flex-wrap items-center gap-3 mb-6">
-            <nav class="flex items-center gap-2 text-sm" style="color:#94A3B8">
+            <nav class="flex items-center gap-2 text-sm" style="color:#64748B">
                 <a href="{{ route('home') }}" class="hover:underline" style="color:#5A6A7F">Головна</a>
                 <span>/</span>
                 <span style="color:#0F1923; font-weight:500">Каталог</span>
@@ -32,21 +36,22 @@
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 </div>
                 <div>
-                    <h4 class="font-bold text-emerald-900">Новий стандарт NACE 2.1-UA</h4>
+                    <p class="font-bold text-emerald-900">Нова класифікація NACE 2.1-UA</p>
                     <p class="text-sm text-emerald-700 leading-relaxed">
-                        Ви переглядаєте перспективний класифікатор, який впроваджується з 2027 року. 
-                        Для поточної звітності використовуйте <a href="{{ route('catalog.index', ['standard' => 'kved']) }}" class="font-bold underline">КВЕД-2010</a>.
+                        Класифікацію затверджено наказом Держстату від 28.10.2025 № 191, вона діє з 1 січня 2027 року.
+                        Протягом 2027 року в ЄДР використовуються обидві класифікації, тож до того часу для реєстраційних дій актуальний <a href="{{ route('catalog.index', ['standard' => 'kved']) }}" class="font-bold underline">КВЕД-2010</a>.
                     </p>
                 </div>
             </div>
         @else
             <p class="mt-4 text-lg max-w-2xl" style="color:#5A6A7F">
-                Офіційний діючий класифікатор видів економічної діяльності.
+                Чинний класифікатор видів економічної діяльності ДК 009:2010. Для кожного коду показано, на який код NACE 2.1-UA він переходить з 2027 року.
             </p>
         @endif
     </div>
 
     {{-- Sections Grid --}}
+    <h2 class="sr-only">Секції класифікатора {{ $displayName }}</h2>
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         @forelse($sections as $section)
             <a href="{{ route('catalog.section', ['standard' => $standard, 'code' => strtolower($section->code)]) }}" 
@@ -98,4 +103,5 @@
         @endforelse
     </div>
 </div>
+<x-partner-services class="pt-4 pb-16" />
 @endsection

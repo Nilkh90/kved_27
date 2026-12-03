@@ -23,12 +23,12 @@
     <div class="grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x" style="divide-color:#E2E8F2">
         {{-- Left: Old Code (KVED) --}}
         <div class="p-6 bg-white">
-            <div class="text-xs font-bold uppercase tracking-widest mb-3" style="color:#94A3B8">Було (КВЕД-2010)</div>
+            <div class="text-xs font-bold uppercase tracking-widest mb-3" style="color:#64748B">Було (КВЕД-2010)</div>
             @if ($oldCode)
                 <div class="text-3xl font-mono font-bold mb-1" style="color:#0F1923">{{ $oldCode->code }}</div>
                 <p class="text-sm font-medium" style="color:#5A6A7F">{{ $oldCode->title }}</p>
             @else
-                <p class="text-sm" style="color:#94A3B8">Код не визначений.</p>
+                <p class="text-sm" style="color:#64748B">Код не визначений.</p>
             @endif
         </div>
 
@@ -39,7 +39,7 @@
                 <div class="text-3xl font-mono font-bold mb-1" style="color:#0F1923">{{ $newCode->code }}</div>
                 <p class="text-sm font-medium" style="color:#5A6A7F">{{ $newCode->title }}</p>
             @else
-                <p class="text-sm" style="color:#94A3B8">Код ще не визначений.</p>
+                <p class="text-sm" style="color:#64748B">Код ще не визначений.</p>
             @endif
         </div>
     </div>

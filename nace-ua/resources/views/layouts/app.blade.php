@@ -5,17 +5,31 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <x-seo :title="$title ?? null" :description="$description ?? null" />
+    <x-seo :title="$title ?? null" :description="$description ?? null" :canonical="$canonical ?? null" :robots="$robots ?? 'index, follow, max-snippet:-1, max-image-preview:large'" />
 
     <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    @php $fontsUrl = 'https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@600..800&display=swap'; @endphp
+    <link rel="preload" as="style" href="{{ $fontsUrl }}">
+    <link rel="stylesheet" href="{{ $fontsUrl }}" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="{{ $fontsUrl }}"></noscript>
+    <script type="application/ld+json">{!! json_encode([
+        '@context' => 'https://schema.org',
+        '@graph' => [
+            ['@type' => 'WebSite', '@id' => url('/') . '#website', 'url' => url('/'), 'name' => 'kved.biz.ua', 'inLanguage' => 'uk', 'description' => 'Довідник кодів КВЕД-2010 і NACE 2.1-UA з офіційною таблицею відповідності'],
+            ['@type' => 'Organization', '@id' => url('/') . '#organization', 'name' => 'kved.biz.ua', 'url' => url('/'), 'logo' => asset('favicon.png')],
+        ],
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+    @stack('jsonld')
+    @vite('resources/css/app.css')
     @livewireStyles
     @include('partials.analytics')
 </head>
 @php
     $currentStandard = request()->route('standard') ?? 'kved';
 @endphp
-<body x-data="kvedFavorites()" class="min-h-screen bg-[--color-bg] text-[--color-text] font-sans selection:bg-[--color-primary-light] selection:text-[--color-primary] {{ $currentStandard === 'nace' ? 'theme-nace' : '' }}">
+<body x-data="kvedFavorites()" class="min-h-screen bg-(--color-bg) text-(--color-text) font-sans selection:bg-(--color-primary-light) selection:text-(--color-primary) {{ $currentStandard === 'nace' ? 'theme-nace' : '' }}">
 
     <!-- Header / Navigation -->
     <header class="glass sticky top-0 z-50">
@@ -41,20 +55,20 @@
                     </a>
                     <a href="{{ route('catalog.index', ['standard' => 'nace']) }}" 
                        class="px-4 py-1.5 text-xs font-bold rounded-lg transition-all {{ $currentStandard === 'nace' ? 'bg-white shadow-sm text-emerald-600' : 'text-slate-500 hover:text-slate-700' }}">
-                        NACE 2027
+                        NACE 2.1-UA
                     </a>
                 </div>
 
                 <!-- Desktop Navigation -->
                 <nav class="hidden md:flex items-center gap-8">
-                    <a href="{{ route('catalog') }}" class="text-sm font-medium transition-colors {{ request()->routeIs('catalog*') ? 'text-[--color-primary] font-bold' : 'text-slate-700 hover:text-blue-700' }}">
+                    <a href="{{ route('catalog.index', ['standard' => $currentStandard]) }}" class="text-sm font-medium transition-colors {{ request()->routeIs('catalog*') ? 'text-(--color-primary) font-bold' : 'text-slate-700 hover:text-blue-700' }}">
                         Каталог
                     </a>
                     <a href="{{ route('info') }}" class="text-sm font-medium transition-colors {{ request()->routeIs('info*') ? 'text-blue-700' : 'text-slate-700 hover:text-blue-700' }}">
                         FAQ
                     </a>
-                    <button @click="isDrawerOpen = true" class="relative group flex items-center gap-2 px-3 py-2 text-sm font-medium text-slate-700 hover:text-[--color-primary] transition-colors rounded-xl hover:bg-slate-50">
-                        <svg class="w-5 h-5 text-slate-500 group-hover:text-[--color-primary] transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+                    <button @click="isDrawerOpen = true" class="relative group flex items-center gap-2 px-3 py-2 text-sm font-medium text-slate-700 hover:text-(--color-primary) transition-colors rounded-xl hover:bg-slate-50">
+                        <svg class="w-5 h-5 text-slate-500 group-hover:text-(--color-primary) transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
                         Мій список
                         <span x-show="items.length > 0" x-transition x-text="items.length" style="display: none;" class="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white shadow-sm ring-2 ring-white"></span>
                     </button>
@@ -62,12 +76,12 @@
 
                 <!-- Mobile menu button -->
                 <div class="md:hidden flex items-center gap-4" x-data="{ open: false }">
-                    <button @click="isDrawerOpen = true" class="relative p-1 text-[--color-text-muted] hover:text-[--color-text]">
+                    <button @click="isDrawerOpen = true" aria-label="Мій список КВЕДів" class="relative p-1 text-(--color-text-muted) hover:text-(--color-text)">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
                         <span x-show="items.length > 0" x-transition x-text="items.length" style="display: none;" class="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white shadow-sm ring-2 ring-white"></span>
                     </button>
                     
-                    <button @click="open = !open" class="text-[--color-text-muted] hover:text-[--color-text]">
+                    <button @click="open = !open" aria-label="Меню" :aria-expanded="open.toString()" class="text-(--color-text-muted) hover:text-(--color-text)">
                         <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
                         </svg>
@@ -77,10 +91,14 @@
                          x-transition:enter="transition ease-out duration-200"
                          x-transition:enter-start="opacity-0 scale-95"
                          x-transition:enter-end="opacity-100 scale-100"
-                         class="absolute top-16 right-4 w-48 py-2 bg-white rounded-2xl shadow-xl border border-[--color-border] z-50">
-                        <a href="{{ route('catalog') }}" class="block px-4 py-2 text-sm hover:bg-[--color-surface]">Каталог</a>
-                        <a href="{{ route('info') }}" class="block px-4 py-2 text-sm hover:bg-[--color-surface]">FAQ</a>
-                        <div class="border-t border-[--color-border] my-1"></div>
+                         class="absolute top-16 right-4 w-48 py-2 bg-white rounded-2xl shadow-xl border border-(--color-border) z-50">
+                        <a href="{{ route('catalog.index', ['standard' => 'kved']) }}" class="block px-4 py-2 text-sm hover:bg-(--color-surface)">Каталог КВЕД-2010</a>
+                        <a href="{{ route('catalog.index', ['standard' => 'nace']) }}" class="block px-4 py-2 text-sm hover:bg-(--color-surface)">Каталог NACE 2.1-UA</a>
+                        <a href="{{ route('info') }}" class="block px-4 py-2 text-sm hover:bg-(--color-surface)">FAQ</a>
+                        <div class="border-t border-(--color-border) my-1"></div>
+                        <a href="https://jurkommers.ua/ua/corporate/smena-kved-fop/" target="_blank" rel="noopener" class="block px-4 py-2 text-sm hover:bg-(--color-surface)">Зміна КВЕД</a>
+                        <a href="https://jurkommers.ua/ua/corporate/registratsiya-fop/" target="_blank" rel="noopener" class="block px-4 py-2 text-sm hover:bg-(--color-surface)">Реєстрація ФОП</a>
+                        <a href="https://jurkommers.ua/ua/accounting/fop/" target="_blank" rel="noopener" class="block px-4 py-2 text-sm hover:bg-(--color-surface)">Бухгалтерія для ФОП</a>
                     </div>
                 </div>
             </div>
@@ -93,37 +111,41 @@
     </main>
 
     <!-- Footer -->
-    <footer class="bg-[--color-surface] border-t border-[--color-border] py-12 mt-auto">
+    <footer class="bg-(--color-surface) border-t border-(--color-border) py-12 mt-auto">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
-                <div class="col-span-1 md:col-span-2">
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-10 mb-12">
+                <div class="md:col-span-2">
                     <div class="flex items-center gap-2 mb-4">
-                        <div class="w-8 h-8 bg-[--color-primary] rounded-lg flex items-center justify-center text-white font-bold">
-                            K
-                        </div>
-                        <span class="text-xl font-bold tracking-tight">kved<span class="text-[--color-primary]">.biz.ua</span></span>
+                        <div class="w-8 h-8 bg-(--color-primary) rounded-lg flex items-center justify-center text-white font-bold" aria-hidden="true">K</div>
+                        <span class="text-xl font-bold tracking-tight">kved<span class="text-(--color-primary)">.biz.ua</span></span>
                     </div>
-                    <p class="text-[--color-text-muted] max-w-sm mb-6">
-                        Професійний сервіс переходу з класифікатора КВЕД-2010 на NACE 2.1-UA. 
-                        Зрозуміло, швидко та безкоштовно для українського бізнесу.
+                    <p class="text-(--color-text-muted) max-w-md mb-4 text-sm leading-relaxed">
+                        Безкоштовний довідник кодів КВЕД-2010 і нової класифікації NACE 2.1-UA, що діє з 1 січня 2027 року.
+                        Назви кодів і таблиця відповідності — за офіційними даними Держстату (редакція від 24.11.2026).
                     </p>
+                    <a href="https://stat.gov.ua/uk/pages/vprovadzhennya-nace-21-ua" target="_blank" rel="noopener nofollow" class="text-sm text-(--color-primary) hover:underline">Джерело: Держстат — впровадження NACE 2.1-UA</a>
                 </div>
-                <div class="md:col-start-4 md:text-right">
-                    <h4 class="font-bold text-sm uppercase tracking-wider mb-6 text-[--color-text-hint]">Навігація</h4>
-                    <ul class="space-y-4 text-sm">
-                        <li><a href="{{ route('home') }}" class="text-[--color-text-muted] hover:text-[--color-primary]">Головна</a></li>
-                        <li><a href="{{ route('catalog') }}" class="text-[--color-text-muted] hover:text-[--color-primary]">Каталог</a></li>
-                        <li><a href="{{ route('info') }}" class="text-[--color-text-muted] hover:text-[--color-primary]">FAQ</a></li>
+                <div>
+                    <h2 class="font-bold text-sm uppercase tracking-wider mb-5 text-(--color-text-hint)">Довідник</h2>
+                    <ul class="space-y-3 text-sm">
+                        <li><a href="{{ route('home') }}" class="text-(--color-text-muted) hover:text-(--color-primary)">Пошук коду</a></li>
+                        <li><a href="{{ route('catalog.index', ['standard' => 'kved']) }}" class="text-(--color-text-muted) hover:text-(--color-primary)">Каталог КВЕД-2010</a></li>
+                        <li><a href="{{ route('catalog.index', ['standard' => 'nace']) }}" class="text-(--color-text-muted) hover:text-(--color-primary)">Каталог NACE 2.1-UA</a></li>
+                        <li><a href="{{ route('info') }}" class="text-(--color-text-muted) hover:text-(--color-primary)">Питання та відповіді</a></li>
                     </ul>
                 </div>
-            </div>
-            <div class="border-t border-[--color-border] pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
-                <p class="text-sm text-[--color-text-hint]">
-                    &copy; {{ date('Y') }} kved.biz.ua. Всі права захищені.
-                </p>
-                <div class="flex gap-6">
-                    <!-- Placeholder icons or social links -->
+                <div>
+                    <h2 class="font-bold text-sm uppercase tracking-wider mb-5 text-(--color-text-hint)">Послуги для ФОП</h2>
+                    <ul class="space-y-3 text-sm">
+                        <li><a href="https://jurkommers.ua/ua/corporate/smena-kved-fop/" target="_blank" rel="noopener" class="text-(--color-text-muted) hover:text-(--color-primary)">Додати або змінити КВЕД</a></li>
+                        <li><a href="https://jurkommers.ua/ua/corporate/registratsiya-fop/" target="_blank" rel="noopener" class="text-(--color-text-muted) hover:text-(--color-primary)">Реєстрація ФОП</a></li>
+                        <li><a href="https://jurkommers.ua/ua/accounting/fop/" target="_blank" rel="noopener" class="text-(--color-text-muted) hover:text-(--color-primary)">Бухгалтерський супровід ФОП</a></li>
+                    </ul>
+                    <p class="mt-4 text-xs text-(--color-text-hint)">Партнер — юридична компанія «ЮрКоммерс»</p>
                 </div>
+            </div>
+            <div class="border-t border-(--color-border) pt-8">
+                <p class="text-sm text-(--color-text-hint)">&copy; {{ date('Y') }} kved.biz.ua. Довідкова інформація, не є офіційним виданням класифікатора.</p>
             </div>
         </div>
     </footer>
@@ -165,7 +187,7 @@
                     </div>
                     <h2 class="text-xl font-bold text-slate-800">Мій список</h2>
                 </div>
-                <button @click="isDrawerOpen = false" class="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors">
+                <button @click="isDrawerOpen = false" aria-label="Закрити список" class="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
@@ -206,7 +228,7 @@
                                         <div class="mt-2 text-xs font-bold text-blue-600 inline-block bg-blue-50 px-2 py-0.5 rounded-md">Основний вид діяльності</div>
                                     </template>
                                 </div>
-                                <button @click="remove(item.code)" class="absolute top-4 right-4 text-slate-300 hover:text-red-500 transition-colors" title="Видалити">
+                                <button @click="remove(item.code)" :aria-label="'Видалити ' + item.code" class="absolute top-4 right-4 text-slate-300 hover:text-red-500 transition-colors" title="Видалити">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                                 </button>
                             </div>
@@ -234,19 +256,16 @@
             
             <!-- Marketing CTA -->
             <div class="bg-blue-50/80 p-6 border-t border-blue-100">
-                <div class="flex items-start gap-4">
-                    <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0 text-blue-600">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    </div>
-                    <div>
-                        <h3 class="font-bold text-slate-800 text-sm mb-1">Потрібна допомога зі змінами для ФОП?</h3>
-                        <p class="text-xs text-slate-600 mb-3">Звертайтеся до нашого партнера за професійною консультацією.</p>
-                        <a href="https://t.me/jurkommers" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-sm font-bold text-white bg-[#2AABEE] hover:bg-[#2298D6] py-2 px-4 rounded-lg transition-colors">
-                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.888-.662 3.483-1.524 5.805-2.529 6.967-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
-                            Написати в Telegram
-                        </a>
-                    </div>
+                <h3 class="font-bold text-slate-800 text-sm mb-1">Додати ці КВЕДи до свого ФОП?</h3>
+                <p class="text-xs text-slate-600 mb-4">Партнер kved.biz.ua — «ЮрКоммерс» — внесе зміни до ЄДР і реєстру платників єдиного податку або зареєструє новий ФОП.</p>
+                <div class="grid grid-cols-2 gap-2 mb-3">
+                    <a href="https://jurkommers.ua/ua/corporate/smena-kved-fop/" target="_blank" rel="noopener" class="inline-flex items-center justify-center text-center text-xs font-bold text-white py-2.5 px-3 rounded-lg transition-colors" style="background:var(--color-primary)">Змінити КВЕД</a>
+                    <a href="https://jurkommers.ua/ua/corporate/registratsiya-fop/" target="_blank" rel="noopener" class="inline-flex items-center justify-center text-center text-xs font-bold py-2.5 px-3 rounded-lg border border-blue-200 bg-white text-blue-700 hover:bg-blue-50 transition-colors">Зареєструвати ФОП</a>
                 </div>
+                <a href="https://t.me/jurkommers" target="_blank" rel="noopener noreferrer" class="inline-flex w-full items-center justify-center gap-2 text-xs font-bold text-white bg-[#2AABEE] hover:bg-[#2298D6] py-2.5 px-4 rounded-lg transition-colors">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.888-.662 3.483-1.524 5.805-2.529 6.967-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+                    Запитати в Telegram
+                </a>
             </div>
         </div>
     </div>
