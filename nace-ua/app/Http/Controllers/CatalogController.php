@@ -76,9 +76,7 @@ class CatalogController extends Controller
 
         $group = $model::where('level', 'GROUP')->where('code', $code)->with('parent')->firstOrFail();
 
-        if ($group->parent->code !== $division_code) {
-            abort(404);
-        }
+        // Невірний розділ у шляху (/nace/60/59-2) → 301 на канонічну адресу коду
         if ($r = $this->canonicalRedirect($standard, $code)) {
             return $r;
         }
@@ -94,9 +92,7 @@ class CatalogController extends Controller
 
         $class = $model::where('level', 'CLASS')->where('code', $code)->with('parent.parent')->firstOrFail();
 
-        if ($class->parent->code !== $groupCode || $class->parent->parent->code !== $division_code) {
-            abort(404);
-        }
+        // Невірні розділ/група у шляху (/nace/60/60-3/59-12) → 301 на канонічну адресу коду
         if ($r = $this->canonicalRedirect($standard, $code)) {
             return $r;
         }

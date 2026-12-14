@@ -104,6 +104,9 @@ class SyncOfficialNace extends Command
             foreach (array_slice($naceChanges, 0, 10, true) as $c => $t) {
                 $this->line("  NACE $c: «{$nace[$c]->title}» → «{$t}»");
             }
+            foreach (['nace_2027', 'kved_2010'] as $table) {
+                $this->info("Батьків до виправлення у $table: " . $this->repairParents($table, true));
+            }
             $this->info('Dry run: змін не внесено.');
             return self::SUCCESS;
         }
@@ -140,9 +143,46 @@ class SyncOfficialNace extends Command
             $this->info("Виправлено «Включає» у КВЕД: $fixed");
         }
 
+        // 6. Ієрархія: parent_id груп і класів виводиться з коду (59.2 → 59, 59.12 → 59.1).
+        //    Старий імпорт прив'язав частину позицій до чужих батьків (59.12 → 60.3),
+        //    через що канонічні URL віддавали 404.
+        foreach (['nace_2027', 'kved_2010'] as $table) {
+            $fixedParents = $this->repairParents($table, $dry);
+            $this->info("Виправлено батьків у $table: $fixedParents");
+        }
+
         Cache::forget('sitemap.xml');
         $this->info('Готово.');
 
         return self::SUCCESS;
+    }
+
+    private function repairParents(string $table, bool $dry): int
+    {
+        $rows = DB::table($table)->whereIn('level', ['DIVISION', 'GROUP', 'CLASS'])->get(['id', 'code', 'level', 'parent_id']);
+        $byCode = $rows->keyBy('code');
+        $fixed = 0;
+
+        foreach ($rows as $r) {
+            $expectedParent = match ($r->level) {
+                'GROUP' => explode('.', $r->code)[0],     // 59.2  → 59
+                'CLASS' => substr($r->code, 0, 4),        // 59.12 → 59.1
+                default => null,                          // розділ не виводиться з коду
+            };
+            if ($expectedParent === null || ! $byCode->has($expectedParent)) {
+                continue;
+            }
+            $parentId = $byCode[$expectedParent]->id;
+            if ((int) $r->parent_id === (int) $parentId) {
+                continue;
+            }
+            $this->warn("  $table {$r->code}: parent_id {$r->parent_id} → $parentId ($expectedParent)");
+            if (! $dry) {
+                DB::table($table)->where('id', $r->id)->update(['parent_id' => $parentId, 'updated_at' => now()]);
+            }
+            $fixed++;
+        }
+
+        return $fixed;
     }
 }
