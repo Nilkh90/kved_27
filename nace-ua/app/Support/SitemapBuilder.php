@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Kved2010;
 use App\Models\Nace2027;
+use Illuminate\Support\Carbon;
 use Spatie\Sitemap\Sitemap;
 use Spatie\Sitemap\Tags\Url;
 
@@ -14,27 +15,34 @@ use Spatie\Sitemap\Tags\Url;
  */
 final class SitemapBuilder
 {
+    /**
+     * Дата останньої зміни шаблону сторінок (однакова для всіх URL).
+     * lastmod = max(updated_at запису, ця дата). Оновлювати при кожному
+     * релізі, що змінює HTML усіх сторінок (title/H1/canonical/блоки).
+     * 2026-12-03: офіційні назви, блок відповідності, canonical, 301.
+     */
+    public const TEMPLATE_UPDATED_AT = '2026-12-03T00:00:00+00:00';
+
     public static function build(): Sitemap
     {
+        $floor = Carbon::parse(self::TEMPLATE_UPDATED_AT);
+
         $sitemap = Sitemap::create()
-            ->add(Url::create(route('home')))
-            ->add(Url::create(route('info')));
+            ->add(Url::create(route('home'))->setLastModificationDate($floor))
+            ->add(Url::create(route('info'))->setLastModificationDate($floor));
 
         foreach (['kved' => Kved2010::class, 'nace' => Nace2027::class] as $standard => $model) {
-            $sitemap->add(Url::create(route('catalog.index', ['standard' => $standard])));
+            $sitemap->add(Url::create(route('catalog.index', ['standard' => $standard]))->setLastModificationDate($floor));
 
             $model::query()
                 ->whereIn('level', ['SECTION', 'DIVISION', 'GROUP', 'CLASS'])
                 ->orderBy('code')
                 ->get(['code', 'updated_at'])
-                ->each(function ($item) use ($sitemap, $standard) {
+                ->each(function ($item) use ($sitemap, $standard, $floor) {
                     $url = CatalogUrl::for($standard, $item->code);
                     if ($url) {
-                        $tag = Url::create($url);
-                        if ($item->updated_at) {
-                            $tag->setLastModificationDate($item->updated_at);
-                        }
-                        $sitemap->add($tag);
+                        $updated = $item->updated_at && $item->updated_at->gt($floor) ? $item->updated_at : $floor;
+                        $sitemap->add(Url::create($url)->setLastModificationDate($updated));
                     }
                 });
         }
