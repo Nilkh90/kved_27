@@ -11,6 +11,26 @@
     $excludesList = $toList($excludes);
     $includesAlsoList = $toList($includesAlso);
     $link = fn ($s) => \App\Support\CodeLinks::canonicalize($s, $standard);
+    // Пункт може містити вкладений перелік: рядки «• …» (2-й рівень — «  • …»).
+    $render = function ($item) use ($link) {
+        $lines = preg_split('/\n/', (string) $item);
+        $head = array_shift($lines);
+        if (! $lines) {
+            return $link($head);
+        }
+        $html = $link($head) . '<ul style="list-style:disc;padding-left:1.1rem;margin-top:.25rem">';
+        $open = false;
+        foreach ($lines as $l) {
+            $nested = (bool) preg_match('/^\s+•/u', $l);
+            $text = $link(trim(preg_replace('/^\s*•\s*/u', '', $l)));
+            if ($nested && ! $open) { $html = preg_replace('#</li>$#', '', $html) . '<ul style="list-style:circle;padding-left:1.1rem">'; $open = true; }
+            if (! $nested && $open) { $html .= '</ul></li>'; $open = false; }
+            $html .= '<li>' . $text . '</li>';
+        }
+        if ($open) { $html .= '</ul></li>'; }
+
+        return $html . '</ul>';
+    };
 @endphp
 
 @if (count($includesList) || count($excludesList) || count($includesAlsoList))
@@ -23,7 +43,7 @@
                 @foreach ($includesList as $item)
                     <li class="flex gap-2">
                         <span class="mt-1.5 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-emerald-500" aria-hidden="true"></span>
-                        <span>{!! $link($item) !!}</span>
+                        <div>{!! $render($item) !!}</div>
                     </li>
                 @endforeach
             </ul>
@@ -38,7 +58,7 @@
                     @foreach ($includesAlsoList as $item)
                         <li class="flex gap-2">
                             <span class="mt-1.5 h-1.5 w-1.5 flex-shrink-0 rounded-full border border-emerald-500 bg-transparent" aria-hidden="true"></span>
-                            <span>{!! $link($item) !!}</span>
+                            <div>{!! $render($item) !!}</div>
                         </li>
                     @endforeach
                 </ul>
@@ -54,7 +74,7 @@
                 @foreach ($excludesList as $item)
                     <li class="flex gap-2">
                         <span class="mt-1.5 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-rose-500" aria-hidden="true"></span>
-                        <span>{!! $link($item) !!}</span>
+                        <div>{!! $render($item) !!}</div>
                     </li>
                 @endforeach
             </ul>

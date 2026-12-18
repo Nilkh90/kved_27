@@ -27,6 +27,11 @@ for r in list(wb['NACE 2.1-UA-КВЕД2010'].iter_rows(values_only=True))[2:]:
     c=str(r[0] or '').strip()
     if re.fullmatch(r'\d\d\.\d\d',c): cls[c]=clean(str(r[1]))
 for c,t in cls.items(): titles[c]=t
+# У таблиці відповідності 3 назви класів записано інакше, ніж у тексті класифікації.
+# Нормативною є класифікація (консолідований текст 246_2026.pdf), тож повертаємо її редакцію.
+titles['16.21']="Виробництво шпону, фанери, деревних плит і панелей"
+titles['22.22']="Виробництво тари із пластмас"
+titles['22.23']="Виробництво дверей і вікон із пластмас"
 kved_titles={}; maps=[]
 for r in list(wb['КВЕД2010-NACE 2.1-UA'].iter_rows(values_only=True))[2:]:
     k,kt,n,nt,t,d=[(str(v) if v is not None else '') for v in r[:6]]
