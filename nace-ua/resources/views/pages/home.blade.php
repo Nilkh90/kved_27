@@ -31,6 +31,8 @@
         <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm font-medium">
             <a href="{{ route('catalog.index', ['standard' => 'kved']) }}" class="hover:underline" style="color:#1A5FBE">Каталог КВЕД-2010</a>
             <a href="{{ route('catalog.index', ['standard' => 'nace']) }}" class="hover:underline" style="color:#059669">Каталог NACE 2.1-UA</a>
+            <a href="{{ route('guide.table') }}" class="hover:underline" style="color:#1A5FBE">Таблиця відповідності</a>
+            <a href="{{ route('guide.fop') }}" class="hover:underline" style="color:#1A5FBE">КВЕД для ФОП</a>
             <a href="{{ route('info') }}" class="hover:underline" style="color:#5A6A7F">Питання та відповіді</a>
         </div>
     </div>
@@ -52,6 +54,7 @@
                 </li>
             @endforeach
         </ul>
+        <p class="mt-6 text-sm"><a href="{{ route('guide.fop') }}" class="font-semibold underline hover:no-underline" style="color:#1A5FBE">Усі популярні КВЕД для ФОП і групи єдиного податку →</a></p>
     </div>
 </section>
 @endif

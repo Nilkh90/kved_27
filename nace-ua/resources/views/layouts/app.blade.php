@@ -64,6 +64,12 @@
                     <a href="{{ route('catalog.index', ['standard' => $currentStandard]) }}" class="text-sm font-medium transition-colors {{ request()->routeIs('catalog*') ? 'text-(--color-primary) font-bold' : 'text-slate-700 hover:text-blue-700' }}">
                         Каталог
                     </a>
+                    <a href="{{ route('guide.table') }}" class="hidden lg:inline text-sm font-medium transition-colors {{ request()->routeIs('guide.table') ? 'text-blue-700 font-bold' : 'text-slate-700 hover:text-blue-700' }}">
+                        Таблиця відповідності
+                    </a>
+                    <a href="{{ route('guide.fop') }}" class="hidden lg:inline text-sm font-medium transition-colors {{ request()->routeIs('guide.fop') ? 'text-blue-700 font-bold' : 'text-slate-700 hover:text-blue-700' }}">
+                        КВЕД для ФОП
+                    </a>
                     <a href="{{ route('info') }}" class="text-sm font-medium transition-colors {{ request()->routeIs('info*') ? 'text-blue-700' : 'text-slate-700 hover:text-blue-700' }}">
                         FAQ
                     </a>
@@ -94,6 +100,8 @@
                          class="absolute top-16 right-4 w-48 py-2 bg-white rounded-2xl shadow-xl border border-(--color-border) z-50">
                         <a href="{{ route('catalog.index', ['standard' => 'kved']) }}" class="block px-4 py-2 text-sm hover:bg-(--color-surface)">Каталог КВЕД-2010</a>
                         <a href="{{ route('catalog.index', ['standard' => 'nace']) }}" class="block px-4 py-2 text-sm hover:bg-(--color-surface)">Каталог NACE 2.1-UA</a>
+                        <a href="{{ route('guide.table') }}" class="block px-4 py-2 text-sm hover:bg-(--color-surface)">Таблиця відповідності</a>
+                        <a href="{{ route('guide.fop') }}" class="block px-4 py-2 text-sm hover:bg-(--color-surface)">КВЕД для ФОП</a>
                         <a href="{{ route('info') }}" class="block px-4 py-2 text-sm hover:bg-(--color-surface)">FAQ</a>
                         <div class="border-t border-(--color-border) my-1"></div>
                         <a href="https://jurkommers.ua/ua/corporate/smena-kved-fop/" target="_blank" rel="noopener" class="block px-4 py-2 text-sm hover:bg-(--color-surface)">Зміна КВЕД</a>
@@ -131,6 +139,8 @@
                         <li><a href="{{ route('home') }}" class="text-(--color-text-muted) hover:text-(--color-primary)">Пошук коду</a></li>
                         <li><a href="{{ route('catalog.index', ['standard' => 'kved']) }}" class="text-(--color-text-muted) hover:text-(--color-primary)">Каталог КВЕД-2010</a></li>
                         <li><a href="{{ route('catalog.index', ['standard' => 'nace']) }}" class="text-(--color-text-muted) hover:text-(--color-primary)">Каталог NACE 2.1-UA</a></li>
+                        <li><a href="{{ route('guide.table') }}" class="text-(--color-text-muted) hover:text-(--color-primary)">Таблиця відповідності КВЕД — NACE</a></li>
+                        <li><a href="{{ route('guide.fop') }}" class="text-(--color-text-muted) hover:text-(--color-primary)">КВЕД для ФОП</a></li>
                         <li><a href="{{ route('info') }}" class="text-(--color-text-muted) hover:text-(--color-primary)">Питання та відповіді</a></li>
                     </ul>
                 </div>

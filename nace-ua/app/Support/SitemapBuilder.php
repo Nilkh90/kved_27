@@ -20,8 +20,9 @@ final class SitemapBuilder
      * lastmod = max(updated_at запису, ця дата). Оновлювати при кожному
      * релізі, що змінює HTML усіх сторінок (title/H1/canonical/блоки).
      * 2026-12-03: офіційні назви, блок відповідності, canonical, 301.
+     * 2026-12-18: нові title/H1, блок «для ФОП», пояснення NACE, нові сторінки.
      */
-    public const TEMPLATE_UPDATED_AT = '2026-12-03T00:00:00+00:00';
+    public const TEMPLATE_UPDATED_AT = '2026-12-18T00:00:00+00:00';
 
     public static function build(): Sitemap
     {
@@ -29,7 +30,9 @@ final class SitemapBuilder
 
         $sitemap = Sitemap::create()
             ->add(Url::create(route('home'))->setLastModificationDate($floor))
-            ->add(Url::create(route('info'))->setLastModificationDate($floor));
+            ->add(Url::create(route('info'))->setLastModificationDate($floor))
+            ->add(Url::create(route('guide.table'))->setLastModificationDate($floor))
+            ->add(Url::create(route('guide.fop'))->setLastModificationDate($floor));
 
         foreach (['kved' => Kved2010::class, 'nace' => Nace2027::class] as $standard => $model) {
             $sitemap->add(Url::create(route('catalog.index', ['standard' => $standard]))->setLastModificationDate($floor));

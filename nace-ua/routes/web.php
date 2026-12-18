@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CodeController;
+use App\Http\Controllers\GuideController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InfoController;
 use App\Http\Controllers\LegacyRedirectController;
@@ -34,6 +35,11 @@ Route::get('/catalog/{code}/{p1?}/{p2?}', [LegacyRedirectController::class, 'cat
 Route::get('/code/{standard}/{code}', [CodeController::class, 'show'])->name('code.show')->where('code', '.*');
 
 Route::get('/info', [InfoController::class, 'index'])->name('info');
+
+// Тематичні сторінки
+Route::get('/kved-dlya-fop', [GuideController::class, 'fop'])->name('guide.fop');
+Route::get('/tablytsya-vidpovidnosti', [GuideController::class, 'table'])->name('guide.table');
+Route::get('/tablytsya-vidpovidnosti.csv', [GuideController::class, 'tableCsv'])->name('guide.table.csv');
 
 // Sitemap
 Route::get('/sitemap.xml', [SitemapController::class, 'index']);

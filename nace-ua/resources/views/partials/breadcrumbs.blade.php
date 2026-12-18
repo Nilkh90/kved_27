@@ -10,7 +10,7 @@
             <li class="flex items-center gap-2" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
                 <span aria-hidden="true">/</span>
                 @if ($bc['active'])
-                    <span itemprop="name" class="font-mono font-semibold {{ $accent }}" aria-current="page">{{ $bc['title'] }}</span>
+                    <span itemprop="name" class="{{ ($bc['mono'] ?? true) ? 'font-mono ' : '' }}font-semibold {{ $accent }}" aria-current="page">{{ $bc['title'] }}</span>
                     <link itemprop="item" href="{{ $bc['route'] }}" />
                 @else
                     <a itemprop="item" href="{{ $bc['route'] }}" class="hover:underline" style="color:#5A6A7F"><span itemprop="name">{{ $bc['title'] }}</span></a>

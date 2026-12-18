@@ -59,7 +59,7 @@
                                 <span class="inline-block rounded-md px-2 py-0.5 text-xs font-semibold" style="color:{{ $fg }}; background:{{ $bg }}">{{ $m['type'] }} · {{ $label }}</span>
                             </div>
                             @if ($m['note'])
-                                <div class="mt-2 text-sm leading-relaxed whitespace-pre-line" style="color:#5A6A7F">{{ $m['note'] }}</div>
+                                <div class="mt-2 text-sm leading-relaxed whitespace-pre-line" style="color:#5A6A7F">{{ preg_replace("/(^|\n)\s*'\s*-/u", '$1-', $m['note']) }}</div>
                             @endif
                         </div>
                     </div>

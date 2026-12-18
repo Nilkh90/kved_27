@@ -138,9 +138,18 @@ class CatalogController extends Controller
         $service = app(MappingService::class);
         $mappings = $standard === 'nace' ? $service->kvedFor($class) : $service->naceFor($class);
 
+        // Той самий номер в іншому класифікаторі, якщо він не є відповідником:
+        // 47.91 у КВЕД-2010 і 47.91 у NACE 2.1-UA — різна діяльність.
+        $twin = null;
+        if (! in_array($class->code, array_column($mappings, 'code'), true)) {
+            $twin = $this->getModel($standard === 'nace' ? 'kved' : 'nace')::where('level', 'CLASS')
+                ->where('code', $class->code)->first(['code', 'title']);
+        }
+
         return view('pages.code-detail', [
             'standard' => $standard,
             'code' => $class,
+            'twin' => $twin,
             'mappings' => $mappings,
             'isAutomatic' => MappingService::isAutomatic($mappings),
             'breadcrumbs' => $this->getBreadcrumbs($class, $standard),

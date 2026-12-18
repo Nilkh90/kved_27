@@ -6,18 +6,25 @@
     $isAutomatic = $isAutomatic ?? false;
     $codeTitle = trim(preg_replace('/\s+/', ' ', $code->title));
     $prefix = $isNace ? 'NACE 2.1-UA' : 'КВЕД';
-    $mappedCodes = implode(', ', array_slice(array_column($mappings, 'code'), 0, 4));
+    $mc = count($mappings);
+    $mappedCodes = implode(', ', array_slice(array_column($mappings, 'code'), 0, 3));
+
+    $len = mb_strlen($codeTitle);
+    $hasFop = ! $isNace && \App\Support\FopGuide::hasDetails($code->code);
+    $twin = $twin ?? null;
 
     if ($isNace) {
-        $title = mb_strlen($codeTitle) > 70 ? "Код {$code->code} NACE 2.1-UA: {$codeTitle}" : "Код {$code->code} NACE 2.1-UA: {$codeTitle} — відповідник КВЕД-2010";
-        $description = \Illuminate\Support\Str::limit("Код {$code->code} NACE 2.1-UA «{$codeTitle}»: що включає, що не включає"
-            . ($mappedCodes ? " і з яких кодів КВЕД-2010 переходить ({$mappedCodes})" : '')
-            . '. Нова класифікація діє з 01.01.2027.', 158, '…');
+        // «квед 71.12» шукають і для нових кодів: у title — «Новий КВЕД», щоб відрізнити від сторінки КВЕД-2010
+        $title = "Новий КВЕД {$code->code} (NACE 2.1-UA): {$codeTitle}" . ($len <= 40 ? ' — що включає' : '');
+        $description = \Illuminate\Support\Str::limit("Новий КВЕД {$code->code} за NACE 2.1-UA (діє з 01.01.2027): що включає і не включає"
+            . ($mc > 3 ? ", у нього переходять {$mc} кодів КВЕД-2010" : ($mappedCodes ? ", з яких кодів КВЕД-2010 переходить — {$mappedCodes}" : ''))
+            . ". {$codeTitle}.", 158, '…');
     } else {
-        $title = mb_strlen($codeTitle) > 70 ? "КВЕД {$code->code}: {$codeTitle}" : "КВЕД {$code->code}: {$codeTitle} — новий код NACE 2.1-UA";
-        $description = \Illuminate\Support\Str::limit("КВЕД {$code->code} «{$codeTitle}»: що включає та не включає"
-            . ($mappedCodes ? ". Новий код за NACE 2.1-UA з 2027 року: {$mappedCodes}" : '')
-            . ($mappings ? ($isAutomatic ? ' (автоматичне перекодування).' : ' (потрібно обрати код).') : '.'), 158, '…');
+        $title = "КВЕД {$code->code}: {$codeTitle}" . ($len <= 40 ? ' — що включає, новий код 2027' : ($len <= 62 ? ' — що включає' : ''));
+        $description = \Illuminate\Support\Str::limit("КВЕД {$code->code}: що включає і не включає"
+            . ($hasFop ? ', яка група єдиного податку підходить ФОП' : '')
+            . ($mc > 3 ? ", новий код з 2027 року — один із {$mc} кодів NACE 2.1-UA" : ($mappedCodes ? ", новий код з 2027 року — {$mappedCodes}" . ($isAutomatic ? ' (автоматично)' : '') : ''))
+            . ". {$codeTitle}.", 158, '…');
     }
 
     $partnerHeading = $isNace
@@ -40,9 +47,25 @@
         </span>
 
         <h1 class="mb-6" style="color:#0F1923">
-            <span class="block text-4xl font-mono font-extrabold tracking-tight mb-2">{{ $prefix }} {{ $code->code }}</span>
+            <span class="block text-4xl font-mono font-extrabold tracking-tight mb-2">{{ $isNace ? 'Новий КВЕД' : 'КВЕД' }} {{ $code->code }}</span>
             <span class="block text-xl font-semibold leading-snug" style="color:#334155">{{ $codeTitle }}</span>
         </h1>
+
+        @if ($twin)
+            <p class="mb-6 flex items-start gap-2 rounded-2xl px-4 py-3 text-sm" style="background:#FFFBEB; color:#92400E; border:1px solid #FDE68A">
+                <svg class="mt-0.5 h-5 w-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+                <span>
+                    @if ($isNace)
+                        Не плутайте з чинним кодом: у КВЕД-2010 номер {{ $code->code }} означає іншу діяльність —
+                        <a href="{{ \App\Support\CatalogUrl::for('kved', $twin->code) }}" class="font-semibold underline hover:no-underline">«{{ trim($twin->title) }}»</a>.
+                    @else
+                        З 2027 року номер {{ $code->code }} у NACE 2.1-UA означатиме іншу діяльність —
+                        <a href="{{ \App\Support\CatalogUrl::for('nace', $twin->code) }}" class="font-semibold underline hover:no-underline">«{{ trim($twin->title) }}»</a>.
+                        Новий код для вашої діяльності — у блоці відповідності нижче.
+                    @endif
+                </span>
+            </p>
+        @endif
 
         @if (!empty($code->description))
             <div class="text-base leading-relaxed text-slate-600 border-l-4 {{ $isNace ? 'border-emerald-500' : 'border-blue-500' }} pl-5 py-2 bg-slate-50 rounded-r-2xl rich-text">
@@ -60,7 +83,7 @@
 
         @if ($isNace && (!empty($code->description) || !empty($code->includes) || !empty($code->excludes)))
             <p class="mt-6 text-xs" style="color:#64748B">
-                Назва класу — офіційна (наказ Держстату від 28.10.2025 № 191 зі змінами). Пояснення «включає / не включає» — довідковий переклад пояснювальних приміток Євростату до NACE Rev. 2.1.
+                Назва класу — офіційна (наказ Держстату від 28.10.2025 № 191 зі змінами). Офіційних пояснень до NACE 2.1-UA Держстат ще не оприлюднив, тому «включає / не включає» — довідковий переклад пояснювальних приміток Євростату до NACE Rev. 2.1 (видання 2026 р.). Для реєстрації орієнтуйтеся на назву коду й таблицю відповідності.
             </p>
         @endif
 
@@ -76,6 +99,11 @@
 
     {{-- Відповідність КВЕД ↔ NACE --}}
     <x-transition-panel :standard="$standard" :code="$code" :mappings="$mappings" :is-automatic="$isAutomatic" class="mb-6" />
+
+    {{-- КВЕД для ФОП: групи єдиного податку (лише для найпопулярніших кодів) --}}
+    @if ($hasFop)
+        <x-fop-block :code="$code" class="mb-6" />
+    @endif
 
     {{-- Послуги партнера --}}
     <x-partner-services variant="inline" :heading="$partnerHeading" :lead="$partnerLead" highlight="kved" class="mb-6" />

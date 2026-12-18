@@ -9,7 +9,7 @@
     $childHeading = ['division' => 'Розділи', 'group' => 'Групи', 'class' => 'Класи'][$childLevel] ?? '';
     $ofLevel = ['section' => 'секції', 'division' => 'розділу', 'group' => 'групи'][$level] ?? '';
     $itemTitle = trim(preg_replace('/\s+/', ' ', $item->title));
-    $title = ($isNace ? 'NACE 2.1-UA' : 'КВЕД') . ' ' . ($level === 'section' ? 'секція ' : '') . $item->code . ': ' . $itemTitle . ' — ' . ($isNace ? 'коди з 2027 року' : 'список кодів');
+    $title = ($isNace ? 'Нові КВЕД' : 'КВЕД') . ' ' . ($level === 'section' ? 'секція ' : '') . $item->code . ': ' . $itemTitle . ' — ' . ($isNace ? 'коди NACE 2.1-UA з 2027' : 'список кодів');
     $description = \Illuminate\Support\Str::limit($displayName . ', ' . mb_strtolower($levelName) . ' ' . $item->code . ': ' . $children->count() . ' ' . $childName . ' з описами та відповідністю ' . ($isNace ? 'КВЕД-2010' : 'NACE 2.1-UA') . '. ' . $itemTitle . '.', 158, '…');
 @endphp
 
